@@ -43,6 +43,9 @@ label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}
 input,textarea,select{width:100%;font:16px/1.4 Literata,Georgia,serif;color:var(--ink);background:#fff;border:1.5px solid #e9b8bd;border-radius:8px;padding:11px 12px;min-height:44px}
 textarea{resize:vertical;min-height:96px}
 input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid #ff8a99;outline-offset:2px}
+.req{color:var(--red)}
+.fhint{font-size:13px;color:var(--mute);margin:4px 0 0}
+input.bad{border-color:var(--red);background:#fff5f6}
 .count{font-size:13px;color:var(--mute);text-align:right;margin-top:4px}
 button{font:600 15px/1 Literata,Georgia,serif;min-height:44px;padding:0 18px;border-radius:8px;border:1.5px solid transparent;cursor:pointer}
 .primary{background:var(--red);color:#fff;width:100%;margin-top:16px}
@@ -117,8 +120,9 @@ button{font:600 15px/1 Literata,Georgia,serif;min-height:44px;padding:0 18px;bor
       <h2>Add an entry</h2>
       <p class="hint">Heard something worth keeping? Write it down for the whole wing.</p>
       <form id="addForm" novalidate>
-        <label for="fBy">Your name</label>
-        <input id="fBy" maxlength="60" autocomplete="name">
+        <label for="fBy">Your name <span class="req" aria-hidden="true">*</span></label>
+        <input id="fBy" maxlength="60" autocomplete="name" required aria-required="true">
+        <p class="fhint">Required — admins can see who added each entry.</p>
         <label for="fTeacher">Name of teacher</label>
         <input id="fTeacher" list="teacherList" maxlength="80" autocomplete="off">
         <datalist id="teacherList"></datalist>

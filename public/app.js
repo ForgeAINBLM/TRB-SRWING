@@ -115,12 +115,14 @@ function renderRole() {
     S.admin ? 'As an admin you can add entries, see who added each one, edit or remove entries, and ban people who add wrong details.' : '';
 }
 
+$('fBy').addEventListener('input', e => { if (e.target.value.trim()) e.target.classList.remove('bad'); });
 $('fLine').addEventListener('input', e => { $('fCount').textContent = `${e.target.value.length} / 400`; });
 $('addForm').addEventListener('submit', async e => {
   e.preventDefault();
   const by = norm($('fBy').value), t = norm($('fTeacher').value), q = $('fLine').value.trim(), m = $('addMsg');
   m.className = 'msg';
-  if (!by) { m.className = 'msg err'; m.textContent = 'Add your name.'; $('fBy').focus(); return; }
+  if (!by) { m.className = 'msg err'; m.textContent = 'Add your name — it can’t be left empty.'; $('fBy').classList.add('bad'); $('fBy').focus(); return; }
+  $('fBy').classList.remove('bad');
   try { localStorage.setItem('rb_name', by); } catch {}
   if (!t || !q) { m.className = 'msg err'; m.textContent = !t ? 'Add the teacher’s name.' : 'Add the famous line.'; (!t ? $('fTeacher') : $('fLine')).focus(); return; }
   $('addBtn').disabled = true; m.textContent = 'Saving…';
