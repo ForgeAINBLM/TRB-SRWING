@@ -85,26 +85,76 @@ function validate(b) {
   return { t, q };
 }
 
-const row = (r) => ({ id: r.id, t: r.teacher, q: r.line, at: r.created_at, ed: r.edited_at || null });
+const row = (r, admin) => {
+  const e = { id: r.id, t: r.teacher, q: r.line, at: r.created_at, ed: r.edited_at || null };
+  if (admin) { e.by = r.author || ""; e.traceable = !!r.device; }
+  return e;
+};
+const deviceOk = (d) => typeof d === "string" && /^[A-Za-z0-9-]{8,64}$/.test(d);
+async function isBanned(env, device) {
+  return !!(await env.DB.prepare("SELECT 1 FROM bans WHERE device = ?").bind(device).first());
+}
 
 async function api(request, env, url) {
   const path = url.pathname.replace(/\/+$/, "");
   const m = request.method;
 
   if (path === "/api/entries" && m === "GET") {
+    const dev = url.searchParams.get("device");
+    if (deviceOk(dev) && (await isBanned(env, dev))) return json({ error: "You are banned.", banned: true }, 403);
+    const admin = await isAdmin(request, env);
     const { results } = await env.DB.prepare(
-      "SELECT id, teacher, line, created_at, edited_at FROM entries ORDER BY created_at DESC LIMIT 5000"
+      "SELECT id, teacher, line, created_at, edited_at, author, device FROM entries ORDER BY created_at DESC LIMIT 5000"
     ).all();
-    return json({ entries: results.map(row) });
+    return json({ entries: results.map((r) => ({ ...row(r, admin), ...(admin && dev && r.device === dev ? { mine: true } : {}) })) });
+  }
+
+  if (path === "/api/status" && m === "GET") {
+    const d = url.searchParams.get("device");
+    return json({ banned: deviceOk(d) ? await isBanned(env, d) : false });
   }
 
   if (path === "/api/entries" && m === "POST") {
-    const v = validate(await readBody(request));
+    const body = await readBody(request);
+    const by = clean(body?.by);
+    if (!by) return json({ error: "Add your name." }, 400);
+    if (by.length > 60) return json({ error: "Your name must be 60 characters or fewer." }, 400);
+    if (!deviceOk(body?.device)) return json({ error: "Reload the page and try again." }, 400);
+    if (await isBanned(env, body.device)) return json({ error: "An admin has banned you from adding entries.", banned: true }, 403);
+    const v = validate(body);
     if (v.error) return json({ error: v.error }, 400);
     const e = { id: crypto.randomUUID(), t: v.t, q: v.q, at: Date.now(), ed: null };
-    await env.DB.prepare("INSERT INTO entries (id, teacher, line, created_at) VALUES (?, ?, ?, ?)")
-      .bind(e.id, e.t, e.q, e.at).run();
+    await env.DB.prepare("INSERT INTO entries (id, teacher, line, created_at, author, device) VALUES (?, ?, ?, ?, ?, ?)")
+      .bind(e.id, e.t, e.q, e.at, by, body.device).run();
     return json({ entry: e }, 201);
+  }
+
+  if (path === "/api/bans" && (m === "GET" || m === "POST")) {
+    if (!(await isAdmin(request, env))) return json({ error: "Admin sign-in needed." }, 401);
+    if (m === "GET") {
+      const { results } = await env.DB.prepare("SELECT device, name, created_at FROM bans ORDER BY created_at DESC").all();
+      return json({ bans: results.map((b) => ({ id: b.device, name: b.name || "", at: b.created_at })) });
+    }
+    const b = await readBody(request);
+    const ent = typeof b?.entryId === "string"
+      ? await env.DB.prepare("SELECT author, device FROM entries WHERE id = ?").bind(b.entryId).first() : null;
+    if (!ent) return json({ error: "That entry no longer exists." }, 404);
+    if (!ent.device) return json({ error: "This entry was added before banning existed, so it can’t be traced to a person." }, 400);
+    await env.DB.prepare("INSERT INTO bans (device, name, created_at) VALUES (?, ?, ?) ON CONFLICT(device) DO NOTHING")
+      .bind(ent.device, ent.author || "", Date.now()).run();
+    let removed = 0;
+    if (b.removeEntries === true) {
+      const r = await env.DB.prepare("DELETE FROM entries WHERE device = ?").bind(ent.device).run();
+      removed = r.meta?.changes || 0;
+    }
+    return json({ ok: true, removed });
+  }
+
+  const ban = path.match(/^\/api\/bans\/([A-Za-z0-9-]{8,64})$/);
+  if (ban && m === "DELETE") {
+    if (!(await isAdmin(request, env))) return json({ error: "Admin sign-in needed." }, 401);
+    await env.DB.prepare("DELETE FROM bans WHERE device = ?").bind(ban[1]).run();
+    return json({ ok: true });
   }
 
   const one = path.match(/^\/api\/entries\/([A-Za-z0-9-]{1,64})$/);
@@ -123,9 +173,9 @@ async function api(request, env, url) {
     const at = Number.isFinite(b?.at) && b.at > 0 && b.at <= now ? Math.floor(b.at) : now;
     const ed = restore ? (Number.isFinite(b?.ed) ? Math.floor(b.ed) : null) : now;
     await env.DB.prepare(
-      `INSERT INTO entries (id, teacher, line, created_at, edited_at) VALUES (?, ?, ?, ?, ?)
+      `INSERT INTO entries (id, teacher, line, created_at, edited_at, author) VALUES (?, ?, ?, ?, ?, ?)
        ON CONFLICT(id) DO UPDATE SET teacher = excluded.teacher, line = excluded.line, edited_at = excluded.edited_at`
-    ).bind(id, v.t, v.q, at, ed).run();
+    ).bind(id, v.t, v.q, at, ed, clean(b?.by).slice(0, 60) || null).run();
     return json({ ok: true });
   }
 

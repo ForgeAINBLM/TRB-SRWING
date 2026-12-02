@@ -75,6 +75,7 @@ button{font:600 15px/1 Literata,Georgia,serif;min-height:44px;padding:0 18px;bor
 .toast button{background:#fff;color:var(--red);border-color:#fff;min-height:38px}
 .note{font-size:13px;color:var(--mute);margin-top:14px}
 .gate{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:16px;background:rgba(255,255,255,.82);backdrop-filter:blur(3px)}
+.gate.ban{background:#fff;z-index:20}
 .gbox{width:min(420px,100%);background:var(--cover);color:#fff;border-radius:14px;padding:30px 26px 26px;position:relative;box-shadow:0 30px 60px -20px rgba(158,11,35,.55)}
 .gbox::before{content:"";position:absolute;inset:10px;border:1.5px solid rgba(255,255,255,.7);border-radius:8px;pointer-events:none}
 .gbox h2{color:var(--gold2);font-size:30px;margin:0 0 6px}
@@ -88,6 +89,9 @@ button{font:600 15px/1 Literata,Georgia,serif;min-height:44px;padding:0 18px;bor
 .gbox .msg{color:var(--gold2);position:relative}
 .role button{min-height:30px;padding:0 10px;font-size:13px;border-radius:99px;background:transparent;color:#fff;border-color:rgba(255,255,255,.4)}
 .owner{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.banrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.banrow span{overflow-wrap:anywhere}.banrow small{color:var(--mute)}
+.banrow button{min-height:36px;padding:0 12px;font-size:14px}
 .owner h3{font:400 19px/1.2 "DM Serif Display",Georgia,serif;margin:0;color:var(--red)}
 .entry.new{animation:in .5s ease-out}
 @keyframes in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
@@ -113,6 +117,8 @@ button{font:600 15px/1 Literata,Georgia,serif;min-height:44px;padding:0 18px;bor
       <h2>Add an entry</h2>
       <p class="hint">Heard something worth keeping? Write it down for the whole wing.</p>
       <form id="addForm" novalidate>
+        <label for="fBy">Your name</label>
+        <input id="fBy" maxlength="60" autocomplete="name">
         <label for="fTeacher">Name of teacher</label>
         <input id="fTeacher" list="teacherList" maxlength="80" autocomplete="off">
         <datalist id="teacherList"></datalist>
@@ -123,6 +129,7 @@ button{font:600 15px/1 Literata,Georgia,serif;min-height:44px;padding:0 18px;bor
         <p class="msg" id="addMsg" role="status"></p>
       </form>
       <p class="note" id="permNote"></p>
+      <div class="owner" id="banBox" hidden><h3>Banned people</h3><div id="banList"></div></div>
     </aside>
 
     <section aria-label="Entries">
@@ -155,6 +162,9 @@ button{font:600 15px/1 Literata,Georgia,serif;min-height:44px;padding:0 18px;bor
       <p class="msg" id="gMsg" role="status"></p>
     </form>
   </div>
+</div>
+<div class="gate ban" id="banScreen" hidden role="alertdialog" aria-labelledby="banTitle">
+  <div class="gbox"><h2 id="banTitle">You are banned</h2><p>An admin of The Red Book has banned this device. You can’t view or add entries.</p></div>
 </div>
 <div class="toast" id="toast" hidden><span id="toastMsg"></span><button id="undoBtn" type="button">Undo</button></div>
 
