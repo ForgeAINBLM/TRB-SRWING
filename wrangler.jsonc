@@ -3,6 +3,8 @@
   "name": "trb-srwing",
   "main": "src/index.js",
   "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "preview_urls": true,
   "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
   "d1_databases": [
     { "binding": "DB", "database_name": "red-book-senior-wing", "database_id": "2ef8f452-3018-4cae-af2b-57852b7841d4" }
