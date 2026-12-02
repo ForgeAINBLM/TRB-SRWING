@@ -114,10 +114,10 @@ button{font:600 15px/1 Literata,Georgia,serif;min-height:44px;padding:0 18px;bor
       <p class="hint">Heard something worth keeping? Write it down for the whole wing.</p>
       <form id="addForm" novalidate>
         <label for="fTeacher">Name of teacher</label>
-        <input id="fTeacher" list="teacherList" maxlength="80" autocomplete="off" placeholder="e.g. Mrs. Kapoor">
+        <input id="fTeacher" list="teacherList" maxlength="80" autocomplete="off">
         <datalist id="teacherList"></datalist>
         <label for="fLine">Famous line</label>
-        <textarea id="fLine" maxlength="400" placeholder="What did they say?"></textarea>
+        <textarea id="fLine" maxlength="400"></textarea>
         <div class="count" id="fCount">0 / 400</div>
         <button class="primary" id="addBtn" type="submit">Add to the book</button>
         <p class="msg" id="addMsg" role="status"></p>
