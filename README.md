@@ -6,9 +6,9 @@ Runs on Cloudflare Workers with a D1 database (`red-book-senior-wing`, already c
 
 ## One-time setup in Cloudflare
 1. Workers & Pages → Create → Import a repository → pick this repo. Build command: leave empty. Deploy command: `npx wrangler deploy`.
-2. After the first deploy: open the Worker → Settings → Variables and Secrets → Add → type **Secret**, name `ADMIN_PASSWORD`, value = your admin password. Deploy.
+2. The admin password is already set (stored scrambled in the database). Optional: add a Secret `ADMIN_PASSWORD` under Settings → Variables and Secrets to override it.
 
-Change the admin password any time by editing that secret.
+
 
 ## Files
 - `public/` — the app (index.html, app.js)

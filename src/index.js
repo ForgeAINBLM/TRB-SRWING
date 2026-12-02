@@ -1,5 +1,6 @@
 // The Red Book — Senior Wing: API + static site on Cloudflare Workers with D1.
-// Admin password lives in the ADMIN_PASSWORD secret (never in the code or the page).
+// Admin password: stored only as a PBKDF2 hash in the D1 `settings` table (key admin_pw).
+// An ADMIN_PASSWORD secret, if set in Cloudflare, takes priority.
 
 const te = new TextEncoder();
 const SESSION_MS = 12 * 60 * 60 * 1000;
@@ -27,18 +28,45 @@ async function same(a, b) {
   return d === 0;
 }
 
+const b64d = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+const b64e = (u) => btoa(String.fromCharCode(...new Uint8Array(u)));
+
+async function setting(env, k) {
+  const r = await env.DB.prepare("SELECT v FROM settings WHERE k = ?").bind(k).first();
+  return r ? r.v : null;
+}
+
+// Key used to sign admin sessions.
+async function signKey(env) {
+  if (env.ADMIN_PASSWORD) return env.ADMIN_PASSWORD;
+  return setting(env, "sign_key");
+}
+
+// null = no password configured; true/false = match.
+async function checkPassword(env, pw) {
+  if (env.ADMIN_PASSWORD) return same(pw, env.ADMIN_PASSWORD);
+  const raw = await setting(env, "admin_pw");
+  if (!raw) return null;
+  let cfg; try { cfg = JSON.parse(raw); } catch { return null; }
+  const k = await crypto.subtle.importKey("raw", te.encode(pw), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", salt: b64d(cfg.salt), iterations: Math.min(cfg.iter || 100000, 100000), hash: "SHA-256" }, k, 256);
+  return same(b64e(bits), cfg.hash);
+}
+
 async function makeToken(env) {
   const exp = Date.now() + SESSION_MS;
-  return `${exp}.${await hmac(env.ADMIN_PASSWORD, "admin." + exp)}`;
+  return `${exp}.${await hmac(await signKey(env), "admin." + exp)}`;
 }
 
 async function isAdmin(request, env) {
-  if (!env.ADMIN_PASSWORD) return false;
+  const key = await signKey(env);
+  if (!key) return false;
   const h = request.headers.get("authorization") || "";
   const tok = h.startsWith("Bearer ") ? h.slice(7) : "";
   const [exp, sig] = tok.split(".");
   if (!exp || !sig || !(Number(exp) > Date.now())) return false;
-  return same(sig, await hmac(env.ADMIN_PASSWORD, "admin." + exp));
+  return same(sig, await hmac(key, "admin." + exp));
 }
 
 const clean = (s) => (typeof s === "string" ? s.replace(/\s+/g, " ").trim() : "");
@@ -102,10 +130,11 @@ async function api(request, env, url) {
   }
 
   if (path === "/api/admin/login" && m === "POST") {
-    if (!env.ADMIN_PASSWORD) return json({ error: "No admin password has been set yet. Ask the book’s owner." }, 503);
     const b = await readBody(request);
-    const pw = typeof b?.password === "string" ? b.password : "";
-    if (!pw || !(await same(pw, env.ADMIN_PASSWORD))) {
+    const pw = typeof b?.password === "string" ? b.password.slice(0, 200) : "";
+    const ok = pw ? await checkPassword(env, pw) : false;
+    if (ok === null) return json({ error: "No admin password has been set yet. Ask the book’s owner." }, 503);
+    if (!ok) {
       await new Promise((r) => setTimeout(r, 700)); // slow down guessing
       return json({ error: "That password isn’t right." }, 401);
     }
