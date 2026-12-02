@@ -67,6 +67,46 @@ button{font:600 15px/1 Literata,Georgia,serif;min-height:44px;padding:0 18px;bor
 .entry::before{display:none;content:"\201C";position:absolute;left:14px;top:4px;font:400 60px/1 "DM Serif Display",Georgia,serif;color:var(--red);opacity:.35}
 .ln{padding:2px 0 14px;margin-bottom:14px;border-bottom:1px dashed var(--line)}
 .ln .q::before{content:"\201C";color:var(--red);font:400 30px/0 "DM Serif Display",Georgia,serif;margin-right:4px;vertical-align:-9px;font-style:normal}
+.hr{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.wait{background:#fff;color:var(--red);border-color:#fff;border-radius:99px;min-height:36px;padding:0 14px;font-size:14px}
+.wait::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--red);margin-right:8px;vertical-align:1px}
+.qotd{grid-column:1/-1;background:var(--red);color:#fff;border-radius:12px;padding:22px 22px 18px;position:relative}
+.qotd .ql{margin:0 0 8px;font-size:14px;color:#ffe3e6}
+.qotd blockquote{margin:0;font:italic 500 clamp(21px,3.2vw,28px)/1.35 Literata,Georgia,serif;overflow-wrap:anywhere;white-space:pre-wrap}
+.qotd .qw{margin:12px 0 0;font-weight:600}
+.qotd button{margin-top:14px;background:#fff;color:var(--red);border-color:#fff;min-height:40px}
+.tabs{display:flex;gap:6px;background:var(--soft);padding:5px;border-radius:10px;margin-bottom:14px;flex-wrap:wrap}
+.tabs button{flex:1 1 0;background:transparent;color:var(--ink);font-weight:600;font-size:14px;min-height:40px;padding:0 10px;white-space:nowrap}
+.tabs button[aria-pressed=true]{background:var(--red);color:#fff}
+.fbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;background:var(--soft);border-radius:8px;padding:8px 12px;margin-bottom:12px;font-size:15px}
+.fbar button{min-height:36px;padding:0 12px;font-size:14px}
+.rx{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.rbtn{min-height:36px;padding:0 12px;font-size:14px;font-weight:600;border-radius:99px;background:#fff;border:1.5px solid var(--line);color:var(--ink)}
+.rbtn[aria-pressed=true]{border-color:var(--red);background:var(--soft);color:var(--red)}
+.rbtn.sh{color:var(--red)}
+.bxa{margin-top:10px}
+.bxa button{min-height:36px;padding:0 12px;font-size:14px}
+.mform{display:block}
+.mform label{margin-top:0}
+.mform .acts{margin-top:10px}
+.az{display:grid;gap:14px}
+.azg h3{font:400 26px/1 "DM Serif Display",Georgia,serif;color:var(--red);margin:0 0 6px;border-bottom:2px solid var(--red);padding-bottom:6px}
+.azr{display:flex;width:100%;justify-content:space-between;gap:10px;background:#fff;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:0 4px;font-weight:400;font-size:16px;text-align:start;color:var(--ink)}
+.azr:hover{color:var(--red)}
+.azr span:last-child{color:var(--mute);white-space:nowrap;font-size:14px}
+.bk{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:16px;scrollbar-width:none;border-radius:12px}
+.bk::-webkit-scrollbar{display:none}
+.pg{flex:0 0 100%;scroll-snap-align:start;min-height:420px;background:#fff;border:1px solid var(--line);border-left:14px solid var(--red);border-radius:6px 12px 12px 6px;padding:26px 24px;box-shadow:inset 18px 0 22px -18px rgba(158,11,35,.35)}
+.pg .pn{margin:0 0 10px;font-size:13px;color:var(--mute)}
+.pg h3{font:400 30px/1.1 "DM Serif Display",Georgia,serif;color:var(--red);margin:0 0 18px}
+.pg .q{margin:0 0 16px}
+.pg .q::before{content:"\201C";color:var(--red);font:400 30px/0 "DM Serif Display",Georgia,serif;margin-right:4px;vertical-align:-9px;font-style:normal}
+.bknav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}
+.bknav span{color:var(--mute);font-size:14px;white-space:nowrap}
+.sbox{width:min(420px,100%);max-height:calc(100vh - 32px);overflow:auto;background:#fff;border-radius:14px;padding:16px;box-shadow:0 30px 60px -20px rgba(158,11,35,.55)}
+.sbox img{display:block;width:100%;height:auto;border-radius:8px;border:1px solid var(--line)}
+.sbox .grow{margin-top:14px}
+.sbox .msg{color:var(--mute)}
 .foot{font-size:13px;color:var(--mute);margin:6px 0 0;line-height:1.5}
 .lm{font-size:13px;color:var(--mute);margin:4px 0 0}
 .ln .acts{margin-top:8px}
@@ -119,12 +159,13 @@ button{font:600 15px/1 Literata,Georgia,serif;min-height:44px;padding:0 18px;bor
       <div class="wing">Senior Wing</div>
       <p class="tally" id="tally">Opening the book…</p>
     </div>
-    <div class="role" id="role" hidden></div>
+    <div class="hr"><button type="button" class="wait" id="waitBadge" hidden></button><div class="role" id="role" hidden></div></div>
   </div>
 </header>
 
 <main class="band">
   <div class="wrap">
+    <div class="qotd" id="qotd" hidden></div>
     <aside class="card" id="addCard">
       <h2>Add an entry</h2>
       <p class="hint">Heard something worth keeping? Write it down for the whole wing.</p>
@@ -146,16 +187,28 @@ button{font:600 15px/1 Literata,Georgia,serif;min-height:44px;padding:0 18px;bor
     </aside>
 
     <section aria-label="Entries">
-      <div class="tools">
+      <div class="tabs" id="tabs" role="group" aria-label="View">
+        <button type="button" data-v="boxes" aria-pressed="true">Boxes</button>
+        <button type="button" data-v="az" aria-pressed="false">Teachers A–Z</button>
+        <button type="button" data-v="book" aria-pressed="false">Book mode</button>
+      </div>
+      <div class="tools" id="toolsRow">
         <input id="search" type="search" placeholder="Search lines or teachers" aria-label="Search">
         <select id="sort" aria-label="Sort">
           <option value="new">Newest first</option>
           <option value="old">Oldest first</option>
           <option value="az">Teacher A–Z</option>
+          <option value="top">Most reactions</option>
         </select>
       </div>
-      <div class="chips" id="chips"></div>
+      <div class="chips" id="chips" hidden></div>
+      <div class="fbar" id="fbar" hidden></div>
       <div class="list" id="list"></div>
+      <div class="az" id="az" hidden></div>
+      <div id="book" hidden>
+        <div class="bk" id="bkPages" tabindex="0" aria-label="Book pages"></div>
+        <div class="bknav"><button type="button" class="ghost" id="bkPrev">‹ Previous</button><span id="bkNum"></span><button type="button" class="ghost" id="bkNext">Next ›</button></div>
+      </div>
     </section>
   </div>
 </main>
@@ -178,6 +231,11 @@ button{font:600 15px/1 Literata,Georgia,serif;min-height:44px;padding:0 18px;bor
 </div>
 <div class="gate ban" id="banScreen" hidden role="alertdialog" aria-labelledby="banTitle">
   <div class="gbox"><h2 id="banTitle">You are banned</h2><p>An admin of The Red Book has banned this device. You can’t view or add entries.</p></div>
+</div>
+<div class="gate" id="shareDlg" hidden role="dialog" aria-modal="true" aria-label="Share a line">
+  <div class="sbox"><img id="shareImg" alt="Picture of the quote to share">
+    <div class="grow"><button class="danger" id="shareGo" type="button">Save picture</button><button class="ghost" id="shareClose" type="button">Close</button></div>
+    <p class="msg" id="shareMsg" role="status"></p></div>
 </div>
 <div class="toast" id="toast" hidden><span id="toastMsg"></span><button id="undoBtn" type="button">Undo</button></div>
 

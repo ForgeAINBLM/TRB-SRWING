@@ -85,6 +85,22 @@ function validate(b) {
   return { t, q };
 }
 
+// Same bad-word list as the app (checked again here so it can't be skipped).
+const BAD_WORDS=new Set(['ass','arse','asshole','bastard','dick','dicks','piss','slut','sluts','whore','wtf','stfu','fuk','fck','fuc','tits','boobs','porn','nude','bsdk','bkl','mkc','lund','randi','randwa','harami','haramzada','kutti','kamini','saali','chut','gaand','gand','jhaat','jhant']);
+const BAD_ROOTS=['fuck','shit','bitch','cunt','motherf','madarchod','maderchod','madharchod','behenchod','bhenchod','benchod','bahenchod','bhosd','bhosad','chutiy','chutia','chutya','gaandu','gandu','lavda','lawda','lauda','laude','lodu','chodu','chod','चूत','चोद','भोसड','गांड','रंडी','लौड','लवड','हरामी','कुत्ती'];
+const LEET={'0':'o','1':'i','3':'e','4':'a','5':'s','7':'t','@':'a','$':'s','!':'i'};
+function badWord(...texts){
+  for(const t of texts){
+    for(const raw of String(t||'').toLowerCase().split(/\s+/)){
+      const w=raw.replace(/[013457@$!]/g,c=>LEET[c]).replace(/[^a-zऀ-ॿ]/g,'');
+      if(!w)continue;
+      if(BAD_WORDS.has(w)||BAD_ROOTS.some(r=>w.includes(r)))return true;
+    }
+  }
+  return false;
+}
+const BAD_MSG = "Please keep it clean — that contains a word that isn’t allowed in the book.";
+
 const tkey = (s) => clean(s).toLowerCase().replace(/\./g, "");
 const row = (r, admin) => {
   const e = { id: r.id, t: r.teacher, q: r.line, at: r.created_at, ed: r.edited_at || null };
@@ -110,7 +126,45 @@ async function api(request, env, url) {
     ).all();
     // Pending lines are seen only by admins and by the device that sent them.
     const visible = results.filter((r) => r.status !== "pending" || admin || (dev && r.device === dev));
-    return json({ entries: visible.map((r) => ({ ...row(r, admin), ...(dev && r.device === dev ? { mine: true } : {}) })) });
+    const { results: counts } = await env.DB.prepare("SELECT entry_id, kind, COUNT(*) AS n FROM reactions GROUP BY entry_id, kind").all();
+    const mineR = deviceOk(dev) ? (await env.DB.prepare("SELECT entry_id, kind FROM reactions WHERE device = ?").bind(dev).all()).results : [];
+    const rc = {}, my = {};
+    for (const c of counts) (rc[c.entry_id] ||= { l: 0, h: 0 })[c.kind] = c.n;
+    for (const c of mineR) (my[c.entry_id] ||= {})[c.kind] = 1;
+    return json({ entries: visible.map((r) => ({ ...row(r, admin), r: rc[r.id] || { l: 0, h: 0 }, my: my[r.id] || {}, ...(dev && r.device === dev ? { mine: true } : {}) })) });
+  }
+
+  if (path === "/api/react" && m === "POST") {
+    const b = await readBody(request);
+    if (!deviceOk(b?.device)) return json({ error: "Reload the page and try again." }, 400);
+    if (b?.kind !== "l" && b?.kind !== "h") return json({ error: "Unknown reaction." }, 400);
+    if (await isBanned(env, b.device)) return json({ error: "You are banned.", banned: true }, 403);
+    const ent = typeof b?.id === "string" ? await env.DB.prepare("SELECT status FROM entries WHERE id = ?").bind(b.id).first() : null;
+    if (!ent || ent.status === "pending") return json({ error: "That line isn’t in the book any more." }, 404);
+    const del = await env.DB.prepare("DELETE FROM reactions WHERE entry_id = ? AND device = ? AND kind = ?").bind(b.id, b.device, b.kind).run();
+    let on = false;
+    if (!del.meta?.changes) {
+      await env.DB.prepare("INSERT INTO reactions (entry_id, device, kind, created_at) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING")
+        .bind(b.id, b.device, b.kind, Date.now()).run();
+      on = true;
+    }
+    const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM reactions WHERE entry_id = ? AND kind = ?").bind(b.id, b.kind).first();
+    return json({ on, n: n?.n || 0 });
+  }
+
+  if (path === "/api/merge" && m === "POST") {
+    if (!(await isAdmin(request, env))) return json({ error: "Admin sign-in needed." }, 401);
+    const b = await readBody(request);
+    const from = typeof b?.from === "string" ? b.from : "";
+    const to = clean(b?.to);
+    if (!from || !to) return json({ error: "Type the teacher’s name." }, 400);
+    if (to.length > MAX_T) return json({ error: `Teacher’s name must be ${MAX_T} characters or fewer.` }, 400);
+    if (badWord(to)) return json({ error: BAD_MSG }, 400);
+    const { results } = await env.DB.prepare("SELECT id, teacher FROM entries").all();
+    const ids = results.filter((r) => tkey(r.teacher) === from).map((r) => r.id);
+    if (!ids.length) return json({ error: "That teacher’s box no longer exists." }, 404);
+    await env.DB.batch(ids.map((id) => env.DB.prepare("UPDATE entries SET teacher = ? WHERE id = ?").bind(to, id)));
+    return json({ ok: true, moved: ids.length });
   }
 
   if (path === "/api/status" && m === "GET") {
@@ -127,6 +181,7 @@ async function api(request, env, url) {
     if (await isBanned(env, body.device)) return json({ error: "An admin has banned you from adding entries.", banned: true }, 403);
     const v = validate(body);
     if (v.error) return json({ error: v.error }, 400);
+    if (badWord(by, v.t, v.q)) return json({ error: BAD_MSG }, 400);
     // A teacher who already has a box: new lines wait for an admin (lines added by an admin go straight in).
     const admin = await isAdmin(request, env);
     const { results: okNames } = await env.DB.prepare("SELECT DISTINCT teacher FROM entries WHERE status = 'ok'").all();
@@ -182,12 +237,16 @@ async function api(request, env, url) {
     if (!(await isAdmin(request, env))) return json({ error: "Admin sign-in needed." }, 401);
     const id = one[1];
     if (m === "DELETE") {
-      await env.DB.prepare("DELETE FROM entries WHERE id = ?").bind(id).run();
+      await env.DB.batch([
+        env.DB.prepare("DELETE FROM entries WHERE id = ?").bind(id),
+        env.DB.prepare("DELETE FROM reactions WHERE entry_id = ?").bind(id),
+      ]);
       return json({ ok: true });
     }
     const b = await readBody(request);
     const v = validate(b);
     if (v.error) return json({ error: v.error }, 400);
+    if (badWord(v.t, v.q)) return json({ error: BAD_MSG }, 400);
     const now = Date.now();
     const restore = b?.restore === true; // undo of a removal: put it back as it was
     const at = Number.isFinite(b?.at) && b.at > 0 && b.at <= now ? Math.floor(b.at) : now;

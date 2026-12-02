@@ -13,3 +13,5 @@ ALTER TABLE entries ADD COLUMN device TEXT;
 CREATE TABLE IF NOT EXISTS bans (device TEXT PRIMARY KEY, name TEXT, created_at INTEGER NOT NULL);
 ALTER TABLE entries ADD COLUMN status TEXT NOT NULL DEFAULT 'ok';
 ALTER TABLE entries ADD COLUMN approved_at INTEGER;
+CREATE TABLE IF NOT EXISTS reactions (entry_id TEXT NOT NULL, device TEXT NOT NULL, kind TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY (entry_id, device, kind));
+CREATE INDEX IF NOT EXISTS idx_reactions_entry ON reactions(entry_id);
