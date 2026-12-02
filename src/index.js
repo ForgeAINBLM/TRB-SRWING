@@ -85,8 +85,10 @@ function validate(b) {
   return { t, q };
 }
 
+const tkey = (s) => clean(s).toLowerCase().replace(/\./g, "");
 const row = (r, admin) => {
   const e = { id: r.id, t: r.teacher, q: r.line, at: r.created_at, ed: r.edited_at || null };
+  if (r.status === "pending") e.st = "p"; else e.ok = r.approved_at || r.created_at;
   if (admin) { e.by = r.author || ""; e.traceable = !!r.device; }
   return e;
 };
@@ -104,9 +106,11 @@ async function api(request, env, url) {
     if (deviceOk(dev) && (await isBanned(env, dev))) return json({ error: "You are banned.", banned: true }, 403);
     const admin = await isAdmin(request, env);
     const { results } = await env.DB.prepare(
-      "SELECT id, teacher, line, created_at, edited_at, author, device FROM entries ORDER BY created_at DESC LIMIT 5000"
+      "SELECT id, teacher, line, created_at, edited_at, author, device, status, approved_at FROM entries ORDER BY created_at DESC LIMIT 5000"
     ).all();
-    return json({ entries: results.map((r) => ({ ...row(r, admin), ...(admin && dev && r.device === dev ? { mine: true } : {}) })) });
+    // Pending lines are seen only by admins and by the device that sent them.
+    const visible = results.filter((r) => r.status !== "pending" || admin || (dev && r.device === dev));
+    return json({ entries: visible.map((r) => ({ ...row(r, admin), ...(dev && r.device === dev ? { mine: true } : {}) })) });
   }
 
   if (path === "/api/status" && m === "GET") {
@@ -123,10 +127,26 @@ async function api(request, env, url) {
     if (await isBanned(env, body.device)) return json({ error: "An admin has banned you from adding entries.", banned: true }, 403);
     const v = validate(body);
     if (v.error) return json({ error: v.error }, 400);
-    const e = { id: crypto.randomUUID(), t: v.t, q: v.q, at: Date.now(), ed: null };
-    await env.DB.prepare("INSERT INTO entries (id, teacher, line, created_at, author, device) VALUES (?, ?, ?, ?, ?, ?)")
-      .bind(e.id, e.t, e.q, e.at, by, body.device).run();
-    return json({ entry: e }, 201);
+    // A teacher who already has a box: new lines wait for an admin (lines added by an admin go straight in).
+    const admin = await isAdmin(request, env);
+    const { results: okNames } = await env.DB.prepare("SELECT DISTINCT teacher FROM entries WHERE status = 'ok'").all();
+    const match = okNames.find((r) => tkey(r.teacher) === tkey(v.t));
+    const pending = !!match && !admin;
+    const now = Date.now();
+    const e = { id: crypto.randomUUID(), t: v.t, q: v.q, at: now, ed: null, mine: true };
+    if (pending) e.st = "p"; else e.ok = now;
+    await env.DB.prepare("INSERT INTO entries (id, teacher, line, created_at, author, device, status, approved_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+      .bind(e.id, e.t, e.q, now, by, body.device, pending ? "pending" : "ok", pending ? null : now).run();
+    return json({ entry: e, pending, box: match ? match.teacher : null }, 201);
+  }
+
+  const appr = path.match(/^\/api\/entries\/([A-Za-z0-9-]{1,64})\/approve$/);
+  if (appr && m === "POST") {
+    if (!(await isAdmin(request, env))) return json({ error: "Admin sign-in needed." }, 401);
+    const r = await env.DB.prepare("UPDATE entries SET status = 'ok', approved_at = ? WHERE id = ? AND status = 'pending'")
+      .bind(Date.now(), appr[1]).run();
+    if (!r.meta?.changes) return json({ error: "That line was already approved or removed." }, 404);
+    return json({ ok: true });
   }
 
   if (path === "/api/bans" && (m === "GET" || m === "POST")) {
@@ -173,9 +193,10 @@ async function api(request, env, url) {
     const at = Number.isFinite(b?.at) && b.at > 0 && b.at <= now ? Math.floor(b.at) : now;
     const ed = restore ? (Number.isFinite(b?.ed) ? Math.floor(b.ed) : null) : now;
     await env.DB.prepare(
-      `INSERT INTO entries (id, teacher, line, created_at, edited_at, author) VALUES (?, ?, ?, ?, ?, ?)
+      `INSERT INTO entries (id, teacher, line, created_at, edited_at, author, device, status, approved_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(id) DO UPDATE SET teacher = excluded.teacher, line = excluded.line, edited_at = excluded.edited_at`
-    ).bind(id, v.t, v.q, at, ed, clean(b?.by).slice(0, 60) || null).run();
+    ).bind(id, v.t, v.q, at, ed, clean(b?.by).slice(0, 60) || null, typeof b?.dev === "string" && deviceOk(b.dev) ? b.dev : null,
+      b?.st === "p" ? "pending" : "ok", b?.st === "p" ? null : (Number.isFinite(b?.ok) ? Math.floor(b.ok) : at)).run();
     return json({ ok: true });
   }
 

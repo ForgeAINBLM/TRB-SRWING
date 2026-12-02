@@ -45,54 +45,71 @@ async function load() {
 
 function fmtDate(ms) { if (!ms) return ''; return new Date(ms).toLocaleDateString(undefined, {day: 'numeric', month: 'short', year: 'numeric'}); }
 
-function render() {
-  renderBans();
-  const items = S.items;
-  const teachers = new Map();
-  for (const it of items) { const k = key(it.t); const e = teachers.get(k) || {name: norm(it.t), n: 0}; e.n++; teachers.set(k, e); }
-  $('tally').textContent = S.failed ? 'Can’t reach the book right now' : !S.loaded ? 'Opening the book…' :
-    items.length ? `${items.length} ${items.length === 1 ? 'line' : 'lines'} from ${teachers.size} ${teachers.size === 1 ? 'teacher' : 'teachers'}` : 'The first page is still blank';
-  $('teacherList').innerHTML = [...teachers.values()].map(t => `<option value="${esc(t.name)}">`).join('');
-  if (S.teacher && !teachers.has(S.teacher)) S.teacher = '';
-  const tl = [...teachers.entries()].sort((a, b) => b[1].n - a[1].n || a[1].name.localeCompare(b[1].name));
-  $('chips').innerHTML = tl.length > 1 ? `<button class="chip" data-t="" aria-pressed="${!S.teacher}">All<span>${items.length}</span></button>` +
-    tl.map(([k, t]) => `<button class="chip" data-t="${esc(k)}" aria-pressed="${S.teacher === k}">${esc(t.name)}<span>${t.n}</span></button>`).join('') : '';
-  const q = S.q.toLowerCase();
-  const view = items.filter(it => (!S.teacher || key(it.t) === S.teacher) && (!q || it.t.toLowerCase().includes(q) || it.q.toLowerCase().includes(q)));
-  view.sort(S.sort === 'az' ? (a, b) => norm(a.t).localeCompare(norm(b.t)) || (b.at || 0) - (a.at || 0) :
-    S.sort === 'old' ? (a, b) => (a.at || 0) - (b.at || 0) : (a, b) => (b.at || 0) - (a.at || 0));
-  const L = $('list');
-  if (S.banned) { L.innerHTML = ''; $('chips').innerHTML = ''; return; }
-  if (S.failed) { L.innerHTML = '<div class="empty"><strong>Still connecting…</strong>The entries can’t be reached yet. They’ll appear as soon as the connection returns.</div>'; return; }
-  if (!S.loaded) { L.innerHTML = '<div class="empty"><strong>Opening the book…</strong>Fetching the latest entries.</div>'; return; }
-  if (!items.length) { L.innerHTML = '<div class="empty"><strong>No entries yet</strong>Be the first to write down a teacher’s famous line.</div>'; return; }
-  if (!view.length) { L.innerHTML = '<div class="empty"><strong>Nothing matches</strong>Try a different search or teacher.</div>'; return; }
-  if (S.editing && document.activeElement?.closest?.('.entry')) return; // don't wipe an edit in progress
-  L.innerHTML = view.map(it => {
-    const id = it.id;
-    if (S.editing === id) return `<article class="entry" data-id="${esc(id)}">
+/* ---- one box per teacher (same code in the Claude and Cloudflare versions) ---- */
+function lineHtml(it){
+  const id=it.rid,pend=it.st==='p';
+  if(S.editing===id)return `<div class="ln" data-id="${esc(id)}">
       <label for="eT">Name of teacher</label><input id="eT" maxlength="80" value="${esc(it.t)}">
       <label for="eQ">Famous line</label><textarea id="eQ" maxlength="400">${esc(it.q)}</textarea>
       <div class="acts" style="margin-top:12px"><button class="danger" data-a="save">Save changes</button><button class="ghost" data-a="cancel">Cancel</button></div>
-      <p class="msg err" id="eMsg"></p></article>`;
-    return `<article class="entry${S.fresh === id ? ' new' : ''}" data-id="${esc(id)}">
+      <p class="msg err" id="eMsg"></p></div>`;
+  const acts=S.admin?`<div class="acts">${pend?'<button class="danger" data-a="approve">Approve</button><button class="ghost" data-a="reject">Reject</button>':'<button class="ghost" data-a="edit">Edit</button><button class="ghost" data-a="del">Remove</button>'}${it.canBan?'<button class="ghost" data-a="ban">Ban</button>':''}</div>`:'';
+  return `<div class="ln${S.fresh===id?' new':''}" data-id="${esc(id)}">
       <p class="q">${esc(it.q)}</p>
-      <p class="who">— ${esc(norm(it.t))}</p>
-      <div class="meta"><span>${esc(fmtDate(it.at))}${it.ed ? ' · edited' : ''}${S.admin ? ` · added by ${esc(it.by || 'unknown')}` : ''}</span>
-      ${S.admin ? `<div class="acts"><button class="ghost" data-a="edit">Edit</button><button class="ghost" data-a="del">Remove</button>${it.traceable && !it.mine ? '<button class="ghost" data-a="ban">Ban</button>' : ''}</div>` : ''}</div>
-      ${S.confirming === id ? '<div class="confirm"><p>Remove this entry from the book?</p><button class="danger" data-a="yes">Remove</button><button class="ghost" data-a="no">Keep</button></div>' : ''}
-      ${S.banning === id ? `<div class="confirm"><p>Ban ${esc(it.by || 'this person')}? They won’t be able to add entries.</p><button class="danger" data-a="banall">Ban &amp; remove their entries</button><button class="ghost" data-a="banonly">Ban only</button><button class="ghost" data-a="no">Cancel</button></div>` : ''}
-    </article>`;
-  }).join('');
-  S.fresh = null;
+      ${S.admin&&pend?`<p class="lm">${esc(fmtDate(it.at))} · ${esc(it.by||'unknown')}</p>`:''}
+      ${acts}
+      ${S.confirming===id?`<div class="confirm"><p>${pend?'Reject this line?':'Remove this line from the book?'}</p><button class="danger" data-a="yes">${pend?'Reject':'Remove'}</button><button class="ghost" data-a="no">Keep</button></div>`:''}
+      ${S.banning===id?`<div class="confirm"><p>Ban ${esc(it.by||'this person')}? This device won’t be able to open the book.</p><button class="danger" data-a="banall">Ban &amp; remove their lines</button><button class="ghost" data-a="banonly">Ban only</button><button class="ghost" data-a="no">Cancel</button></div>`:''}
+    </div>`;
+}
+function groupBoxes(lines){
+  const g=new Map();
+  for(const it of lines){const k=key(it.t);let b=g.get(k);if(!b){b={k,name:norm(it.t),ok:[],pend:[]};g.set(k,b)}(it.st==='p'?b.pend:b.ok).push(it)}
+  for(const b of g.values()){
+    const t=x=>x.ok||x.at||0;b.ok.sort((x,y)=>t(x)-t(y));b.pend.sort((x,y)=>(x.at||0)-(y.at||0));
+    if(b.ok.length){b.name=norm(b.ok[0].t);b.lastLine=b.ok[b.ok.length-1]}
+    b.last=Math.max(0,...b.ok.map(t));b.first=b.ok.length?t(b.ok[0]):Math.min(...b.pend.map(x=>x.at||0));
+  }
+  return [...g.values()];
+}
+function boxHtml(b){
+  return `<article class="entry">
+    ${b.ok.map(lineHtml).join('')}
+    <p class="who">— ${esc(b.name)}</p>
+    ${S.admin&&b.ok.length?`<p class="foot">${esc(fmtDate(b.lastLine.ok||b.lastLine.at))} · ${esc(b.lastLine.by||'unknown')}<br>Started by ${esc(b.ok[0].by||'unknown')}</p>`:''}
+    ${b.pend.length?`<div class="pq"><h4>${S.admin?`Waiting for approval (${b.pend.length})`:'Waiting for an admin’s approval'}</h4>${b.pend.map(lineHtml).join('')}</div>`:''}
+  </article>`;
+}
+function drawBook(lines){
+  const boxes=groupBoxes(lines);
+  const okLines=lines.filter(x=>x.st!=='p'),pendN=lines.filter(x=>x.st==='p').length;
+  const named=boxes.filter(b=>b.ok.length);
+  $('tally').textContent=!S.loaded?'Opening the book…':(okLines.length?`${okLines.length} ${okLines.length===1?'line':'lines'} from ${named.length} ${named.length===1?'teacher':'teachers'}`:'The first page is still blank')+(S.admin&&pendN?` · ${pendN} waiting for approval`:'');
+  $('teacherList').innerHTML=named.map(b=>`<option value="${esc(b.name)}">`).join('');
+  if(S.teacher&&!boxes.some(b=>b.k===S.teacher))S.teacher='';
+  const tl=[...named].sort((a,b)=>b.ok.length-a.ok.length||a.name.localeCompare(b.name));
+  $('chips').innerHTML=tl.length>1?`<button class="chip" data-t="" aria-pressed="${!S.teacher}">All<span>${okLines.length}</span></button>`+
+    tl.map(b=>`<button class="chip" data-t="${esc(b.k)}" aria-pressed="${S.teacher===b.k}">${esc(b.name)}<span>${b.ok.length}</span></button>`).join(''):'';
+  const q=S.q.toLowerCase();
+  let view=boxes.filter(b=>(!S.teacher||b.k===S.teacher)&&(!q||b.name.toLowerCase().includes(q)||[...b.ok,...b.pend].some(x=>x.q.toLowerCase().includes(q)||(x.by||'').toLowerCase().includes(q))));
+  view.sort(S.sort==='az'?(a,b)=>a.name.localeCompare(b.name):S.sort==='old'?(a,b)=>a.first-b.first:(a,b)=>(b.last||b.first)-(a.last||a.first));
+  const L=$('list');
+  if(S.banned){L.innerHTML='';$('chips').innerHTML='';return}
+  if(!S.loaded){L.innerHTML='<div class="empty"><strong>Opening the book…</strong>Fetching the latest entries.</div>';return}
+  if(!lines.length){L.innerHTML='<div class="empty"><strong>No entries yet</strong>Be the first to write down a teacher’s famous line.</div>';return}
+  if(!view.length){L.innerHTML='<div class="empty"><strong>Nothing matches</strong>Try a different search or teacher.</div>';return}
+  L.innerHTML=view.map(boxHtml).join('');
+  S.fresh=null;
+}
+function render() {
+  renderBans();
+  if (S.editing && document.activeElement?.closest?.('.ln')) return; // don't wipe an edit in progress
+  if (S.failed && !S.items.length) { $('tally').textContent = 'Can’t reach the book right now'; $('list').innerHTML = '<div class="empty"><strong>Still connecting…</strong>The entries can’t be reached yet. They’ll appear as soon as the connection returns.</div>'; return; }
+  const lines = S.banned ? [] : S.items.map(it => ({...it, rid: it.id, canBan: !!it.traceable && !it.mine}));
+  drawBook(lines);
   if (S.editing) $('eQ')?.focus();
 }
 
-function setBanned(v) {
-  S.banned = v; $('banScreen').hidden = !v;
-  if (v) { $('gate').hidden = true; S.admin = false; S.token = null; S.editing = S.confirming = S.banning = null; S.items = []; }
-  renderRole();
-}
 function renderBans() {
   $('banBox').hidden = !S.admin; if (!S.admin) return;
   $('banList').innerHTML = S.bans.length ? S.bans.map(b => `<div class="banrow"><span>${esc(b.name || 'Unknown')} <small>· ${esc(fmtDate(b.at))}</small></span><button class="ghost" data-unban="${esc(b.id)}">Unban</button></div>`).join('') : '<p class="hint" style="margin:6px 0 0">Nobody is banned.</p>';
@@ -128,9 +145,10 @@ $('addForm').addEventListener('submit', async e => {
   $('addBtn').disabled = true; m.textContent = 'Saving…';
   try {
     const d = await call('POST', '/api/entries', {by, t, q, device: S.device});
+    if (d.entry) d.entry.by = by;
     if (d.entry) { S.items = [d.entry, ...S.items.filter(x => x.id !== d.entry.id)]; S.fresh = d.entry.id; S.loaded = true; S.failed = false; }
     $('fLine').value = ''; $('fCount').textContent = '0 / 400';
-    m.className = 'msg ok'; m.textContent = 'Added to the book.'; render();
+    m.className = 'msg ok'; m.textContent = d.pending ? `${norm(d.box || t)} already has a box, so your line has been sent to the admins for approval.` : 'Added to the book.'; render();
   } catch (err) {
     m.className = 'msg err'; m.textContent = err.error;
     if (err.status === 403) { setBanned(true); render(); }
@@ -154,8 +172,17 @@ $('undoBtn').addEventListener('click', async () => {
 
 $('list').addEventListener('click', async e => {
   const b = e.target.closest('button[data-a]'); if (!b || !S.admin) return;
-  const id = b.closest('.entry').dataset.id; const a = b.dataset.a;
+  const id = b.closest('[data-id]').dataset.id; const a = b.dataset.a;
   const it = S.items.find(x => x.id === id);
+  if (a === 'approve') {
+    b.disabled = true;
+    try {
+      await call('POST', '/api/entries/' + encodeURIComponent(id) + '/approve');
+      if (it) { delete it.st; it.ok = Date.now(); } S.fresh = id; render(); showToast('Line approved and added to the box.', false);
+    } catch (err) { b.disabled = false; showToast(err.error, false); }
+    return;
+  }
+  if (a === 'reject') { S.confirming = id; S.banning = null; render(); return; }
   if (a === 'edit') { S.editing = id; S.confirming = null; render(); return; }
   if (a === 'cancel') { S.editing = null; $('list').innerHTML = ''; render(); return; }
   if (a === 'del') { S.confirming = id; S.banning = null; render(); return; }
@@ -185,7 +212,7 @@ $('list').addEventListener('click', async e => {
     b.disabled = true;
     try {
       await call('DELETE', '/api/entries/' + encodeURIComponent(id));
-      S.items = S.items.filter(x => x.id !== id); S.confirming = null; lastRemoved = it; render(); showToast('Entry removed.', true);
+      S.items = S.items.filter(x => x.id !== id); S.confirming = null; lastRemoved = it; render(); showToast(it.st === 'p' ? 'Line rejected.' : 'Line removed.', true);
     } catch (err) { b.disabled = false; showToast(err.error, false); }
   }
 });
