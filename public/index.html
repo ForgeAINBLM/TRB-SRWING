@@ -1,1 +1,271 @@
-PLACEHOLDER
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Red Book-Senior Wing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400;1,7..72,500&display=swap">
+<style>
+/* VOICE: warm, a little ceremonial, a school keepsake passed around the senior wing
+   IDEA: a red cloth-bound autograph book with gilt lettering; each entry is a page note
+   PICTURE: the book itself: gilt-stamped red cover band, then the live list of lines and the add form
+   COLOUR and TYPE: red and white only: red cover, white pages, white lettering on red; DM Serif Display + Literata
+   LAYOUT: cover band, then form column beside the list (stacks under 900px) */
+:root{color-scheme:light;
+--bg:#ffffff;--page:#ffffff;--ink:#2b0a0c;
+--mute:#8a4b4f;--line:#f1d3d5;
+--red:#c8102e;--cover:#c8102e;--cover2:#9e0b23;--gold:#ffffff;--gold2:#ffffff;
+--soft:#fdecee}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Literata,Georgia,serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+header.cover{background:var(--cover);color:#fff;position:relative;overflow:hidden;border-bottom:6px solid var(--cover2)}
+header.cover::before{content:"";position:absolute;inset:12px;border:1.5px solid rgba(255,255,255,.7);border-radius:6px;pointer-events:none}
+header.cover::after{content:"";position:absolute;inset:18px;border:1px solid rgba(255,255,255,.35);border-radius:4px;pointer-events:none}
+.ch{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px 24px;position:relative}
+h1{font:400 clamp(34px,6vw,52px)/1.05 "DM Serif Display",Georgia,serif;margin:0;text-wrap:balance;
+color:#fff}
+.wing{display:flex;align-items:center;gap:12px;margin-top:10px;color:var(--gold2);font-size:17px;letter-spacing:.02em}
+.wing::before{content:"";width:42px;height:1.5px;background:var(--gold)}
+.tally{color:#ffe3e6;font-size:15px;margin:8px 0 0}
+.role{display:inline-flex;align-items:center;gap:8px;border:1.5px solid rgba(255,255,255,.8);color:var(--gold2);padding:6px 14px;border-radius:99px;font-size:14px;white-space:nowrap}
+.role b{font-weight:600}
+main .wrap{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:32px;align-items:start}
+@media(max-width:900px){main .wrap{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--page);border:1px solid var(--line);border-radius:10px;padding:22px;box-shadow:0 1px 0 var(--line),0 12px 30px -22px rgba(80,10,10,.35)}
+@media(min-width:901px){aside{position:sticky;top:20px}}
+h2{font:400 26px/1.1 "DM Serif Display",Georgia,serif;margin:0 0 6px;color:var(--red)}
+.hint{color:var(--mute);font-size:14px;margin:0 0 16px}
+label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}
+input,textarea,select{width:100%;font:16px/1.4 Literata,Georgia,serif;color:var(--ink);background:#fff;border:1.5px solid #e9b8bd;border-radius:8px;padding:11px 12px;min-height:44px}
+textarea{resize:vertical;min-height:96px}
+input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid #ff8a99;outline-offset:2px}
+.req{color:var(--red)}
+.fhint{font-size:13px;color:var(--mute);margin:4px 0 0}
+input.bad{border-color:var(--red);background:#fff5f6}
+.count{font-size:13px;color:var(--mute);text-align:right;margin-top:4px}
+button{font:600 15px/1 Literata,Georgia,serif;min-height:44px;padding:0 18px;border-radius:8px;border:1.5px solid transparent;cursor:pointer}
+.primary{background:var(--red);color:#fff;width:100%;margin-top:16px}
+.primary:hover{filter:brightness(1.08)}
+.primary:disabled{opacity:.55;cursor:not-allowed}
+.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.ghost:hover{border-color:var(--red);color:var(--red)}
+.danger{background:var(--red);color:#fff}
+.msg{font-size:14px;margin:10px 0 0;min-height:1.2em}
+.msg.err{color:var(--red)}.msg.ok{color:var(--red);font-weight:600}
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.tools input{flex:1 1 220px}.tools select{flex:0 0 auto;width:auto}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:18px;scrollbar-width:thin}
+.chip{flex:none;background:var(--page);border:1.5px solid var(--line);color:var(--ink);font-weight:400;font-size:14px;min-height:38px;padding:0 14px;border-radius:99px;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.chip span{opacity:.7;margin-left:4px}
+.list{display:grid;gap:14px}
+.entry{position:relative;background:var(--page);border:1px solid var(--line);border-left:5px solid var(--red); entourage: 8px;padding:18px 20px 16px 22px}
+.entry::before{display:none;content:"\201C";position:absolute;left:14px;top:4px;font:400 60px/1 "DM Serif Display",Georgia,serif;color:var(--red);opacity:.35}
+.ln{padding:2px 0 14px;margin-bottom:14px;border-bottom:1px dashed var(--line)}
+.ln .q::before{content:"\201C";color:var(--red);font:400 30px/0 "DM Serif Display",Georgia,serif;margin-right:4px;vertical-align:-9px;font-style:normal}
+.hr{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.wait{background:#fff;color:var(--red);border-color:#fff;border-radius:99px;min-height:36px;padding:0 14px;font-size:14px}
+.wait::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--red);margin-right:8px;vertical-align:1px}
+.qotd{grid-column:1/-1;background:var(--red);color:#fff;border-radius:12px;padding:22px 22px 18px;position:relative}
+.qotd .ql{margin:0 0 8px;font-size:14px;color:#ffe3e6}
+.qotd blockquote{margin:0;font:italic 500 clamp(21px,3.2vw,28px)/1.35 Literata,Georgia,serif;overflow-wrap:anywhere;white-space:pre-wrap}
+.qotd .qw{margin:12px 0 0;font-weight:600}
+.qotd button{margin-top:14px;background:#fff;color:var(--red);border-color:#fff;min-height:40px}
+.tabs{display:flex;gap:6px;background:var(--soft);padding:5px;border-radius:10px;margin-bottom:14px;flex-wrap:wrap}
+.tabs button{flex:1 1 0;background:transparent;color:var(--ink);font-weight:600;font-size:14px;min-height:40px;padding:0 10px;white-space:nowrap}
+.tabs button[aria-pressed=true]{background:var(--red);color:#fff}
+.fbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;background:var(--soft);border-radius:8px;padding:8px 12px;margin-bottom:12px;font-size:15px}
+.fbar button{min-height:36px;padding:0 12px;font-size:14px}
+.rx{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.rbtn{min-height:36px;padding:0 12px;font-size:14px;font-weight:600;border-radius:99px;background:#fff;border:1.5px solid var(--line);color:var(--ink)}
+.rbtn[aria-pressed=true]{border-color:var(--red);background:var(--soft);color:var(--red)}
+.rbtn.sh{color:var(--red)}
+.bxa{margin-top:10px}
+.bxa button{min-height:36px;padding:0 12px;font-size:14px}
+.mform{display:block}
+.mform label{margin-top:0}
+.mform .acts{margin-top:10px}
+.az{display:grid;gap:14px}
+.azg h3{font:400 26px/1 "DM Serif Display",Georgia,serif;color:var(--red);margin:0 0 6px;border-bottom:2px solid var(--red);padding-bottom:6px}
+.azr{display:flex;width:100%;justify-content:space-between;gap:10px;background:#fff;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:0 4px;font-weight:400;font-size:16px;text-align:start;color:var(--ink)}
+.azr:hover{color:var(--red)}
+.azr span:last-child{color:var(--mute);white-space:nowrap;font-size:14px}
+.bk{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:16px;scrollbar-width:none;border-radius:12px}
+.bk::-webkit-scrollbar{display:none}
+.pg{flex:0 0 100%;scroll-snap-align:start;min-height:420px;background:#fff;border:1px solid var(--line);border-left:14px solid var(--red);border-radius:6px 12px 12px 6px;padding:26px 24px;box-shadow:inset 18px 0 22px -18px rgba(158,11,35,.35)}
+.pg .pn{margin:0 0 10px;font-size:13px;color:var(--mute)}
+.pg h3{font:400 30px/1.1 "DM Serif Display",Georgia,serif;color:var(--red);margin:0 0 18px}
+.pg .q{margin:0 0 16px}
+.pg .q::before{content:"\201C";color:var(--red);font:400 30px/0 "DM Serif Display",Georgia,serif;margin-right:4px;vertical-align:-9px;font-style:normal}
+.bknav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}
+.bknav span{color:var(--mute);font-size:14px;white-space:nowrap}
+.sbox{width:min(420px,100%);max-height:calc(100vh - 32px);overflow:auto;background:#fff;border-radius:14px;padding:16px;box-shadow:0 30px 60px -20px rgba(158,11,35,.55)}
+.sbox img{display:block;width:100%;height:auto;border-radius:8px;border:1px solid var(--line)}
+.sbox .grow{margin-top:14px}
+.sbox .msg{color:var(--mute)}
+.foot{font-size:13px;color:var(--mute);margin:6px 0 0;line-height:1.5}
+.lm{font-size:13px;color:var(--mute);margin:4px 0 0}
+.ln .acts{margin-top:8px}
+.pq{margin-top:14px;padding:12px 14px;border-radius:8px;background:var(--soft)}
+.pq h4{margin:0 0 10px;font-size:14px;color:var(--red)}
+.pq .ln:last-child{border-bottom:0;margin-bottom:0;padding-bottom:0}
+.ln.new{animation:in .5s ease-out}
+.q{font-style:italic;font-size:19px;line-height:1.5;margin:0;overflow-wrap:anywhere;white-space:pre-wrap}
+.who{margin:0;font-weight:600;color:var(--red);overflow-wrap:anywhere}
+.meta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;font-size:13px;color:var(--mute)}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.acts button{min-height:38px;padding:0 14px;font-size:14px}
+.confirm{background:var(--soft);border-radius:8px;padding:10px 12px;margin-top:10px;display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:15px}
+.confirm p{margin:0;flex:1 1 180px}
+.empty{text-align:center;color:var(--mute);padding:40px 16px;border:1.5px dashed var(--line);border-radius:10px}
+.empty strong{display:block;font:400 24px/1.2 "DM Serif Display",Georgia,serif;color:var(--red);margin-bottom:6px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--red);color:#fff;border-radius:10px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:12px;box-shadow:0 10px 30px rgba(0,0,0,.3);max-width:calc(100vw - 24px);z-index:5}
+.toast button{background:#fff;color:var(--red);border-color:#fff;min-height:38px}
+.note{font-size:13px;color:var(--mute);margin-top:14px}
+.gate{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:16px;background:rgba(255,255,255,.82);backdrop-filter:blur(3px)}
+.gate.ban{background:#fff;z-index:20}
+.gbox{width:min(420px,100%);background:var(--cover);color:#fff;border-radius:14px;padding:30px 26px 26px;position:relative;box-shadow:0 30px 60px -20px rgba(158,11,35,.55)}
+.gbox::before{content:"";position:absolute;inset:10px;border:1.5px solid rgba(255,255,255,.7);border-radius:8px;pointer-events:none}
+.gbox h2{color:var(--gold2);font-size:30px;margin:0 0 6px}
+.gbox p{margin:0 0 18px;color:#ffe3e6;position:relative}
+.gbox label{color:#fff;position:relative}
+.gbox input{background:#fff;color:#2b0a0c;border-color:transparent;position:relative}
+.grow{display:flex;gap:10px;flex-wrap:wrap;position:relative;margin-top:16px}
+.grow button{flex:1 1 120px}
+.gold{background:#fff;color:var(--red)}.gold:hover{filter:brightness(1.06)}
+.outl{background:transparent;color:#fff;border-color:rgba(255,255,255,.5)}
+.gbox .msg{color:var(--gold2);position:relative}
+.role button{min-height:30px;padding:0 10px;font-size:13px;border-radius:99px;background:transparent;color:#fff;border-color:rgba(255,255,255,.4)}
+.owner{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.banrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.banrow span{overflow-wrap:anywhere}.banrow small{color:var(--mute)}
+.banrow button{min-height:36px;padding:0 12px;font-size:14px}
+.owner h3{font:400 19px/1.2 "DM Serif Display",Georgia,serif;margin:0;color:var(--red)}
+.entry.new{animation:in .5s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.entry.new{animation:none}}
+@media(max-width:600px){.entry{padding:16px 16px 14px 18px}.q{font-size:18px}}
+/* Report button */
+.report-btn{background:transparent;color:#ffe3e6;border:1.5px solid rgba(255,255,255,.45);font-size:13px;min-height:32px;padding:0 12px;border-radius:99px}
+.report-btn:hover{border-color:#fff;color:#fff}
+</style>
+</head>
+<body>
+<header class="cover band">
+  <div class="wrap ch">
+    <div>
+      <h1>The Red Book</h1>
+      <div class="wing">Senior Wing</div>
+      <p class="tally" id="tally">Opening the book…</p>
+    </div>
+    <div class="hr">
+      <button type="button" class="wait" id="waitBadge" hidden></button>
+      <button type="button" class="report-btn" id="reportBtn">Report a problem</button>
+      <div class="role" id="role" hidden></div>
+    </div>
+  </div>
+</header>
+
+<main class="band">
+  <div class="wrap">
+    <div class="qotd" id="qotd" hidden></div>
+    <aside class="card" id="addCard">
+      <h2>Add an entry</h2>
+      <p class="hint">Heard something worth keeping? Write it down for the whole wing.</p>
+      <form id="addForm" novalidate>
+        <label for="fBy">Your name <span class="req" aria-hidden="true">*</span></label>
+        <input id="fBy" maxlength="60" autocomplete="name" required aria-required="true">
+        <p class="fhint">Required — admins can see who added each entry.</p>
+        <label for="fTeacher">Name of teacher</label>
+        <input id="fTeacher" list="teacherList" maxlength="80" autocomplete="off">
+        <datalist id="teacherList"></datalist>
+        <label for="fLine">Famous line</label>
+        <textarea id="fLine" maxlength="400"></textarea>
+        <div class="count" id="fCount">0 / 400</div>
+        <button class="primary" id="addBtn" type="submit">Add to the book</button>
+        <p class="msg" id="addMsg" role="status"></p>
+      </form>
+      <p class="note" id="permNote"></p>
+      <div class="owner" id="banBox" hidden><h3>Banned people</h3><div id="banList"></div></div>
+    </aside>
+
+    <section aria-label="Entries">
+      <div class="tabs" id="tabs" role="group" aria-label="View">
+        <button type="button" data-v="boxes" aria-pressed="true">Boxes</button>
+        <button type="button" data-v="az" aria-pressed="false">Teachers A–Z</button>
+        <button type="button" data-v="book" aria-pressed="false">Book mode</button>
+      </div>
+      <div class="tools" id="toolsRow">
+        <input id="search" type="search" placeholder="Search lines or teachers" aria-label="Search">
+        <select id="sort" aria-label="Sort">
+          <option value="new">Newest first</option>
+          <option value="old">Oldest first</option>
+          <option value="az">Teacher A–Z</option>
+          <option value="top">Most reactions</option>
+        </select>
+      </div>
+      <div class="chips" id="chips" hidden></div>
+      <div class="fbar" id="fbar" hidden></div>
+      <div class="list" id="list"></div>
+      <div class="az" id="az" hidden></div>
+      <div id="book" hidden>
+        <div class="bk" id="bkPages" tabindex="0" aria-label="Book pages"></div>
+        <div class="bknav"><button type="button" class="ghost" id="bkPrev">‹ Previous</button><span id="bkNum"></span><button type="button" class="ghost" id="bkNext">Next ›</button></div>
+      </div>
+    </section>
+  </div>
+</main>
+<div class="gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="gTitle">
+  <div class="gbox">
+    <div id="gAsk">
+      <h2 id="gTitle">Welcome</h2>
+      <p>Are you an admin?</p>
+      <div class="grow"><button class="gold" id="gYes" type="button">Yes</button><button class="outl" id="gNo" type="button">No</button></div>
+    </div>
+    <form id="gPw" hidden novalidate>
+      <h2>Admin sign-in</h2>
+      <p id="gPwHint">Enter the admin password.</p>
+      <label for="gPass" id="gPassL">Password</label>
+      <input id="gPass" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <div class="grow"><button class="gold" id="gGo" type="submit">Unlock</button><button class="outl" id="gBack" type="button">Back</button></div>
+      <p class="msg" id="gMsg" role="status"></p>
+    </form>
+  </div>
+</div>
+<div class="gate ban" id="banScreen" hidden role="alertdialog" aria-labelledby="banTitle">
+  <div class="gbox"><h2 id="banTitle">You are banned</h2><p>An admin of The Red Book has banned this device. You can’t view or add entries.</p></div>
+</div>
+<div class="gate" id="shareDlg" hidden role="dialog" aria-modal="true" aria-label="Share a line">
+  <div class="sbox"><img id="shareImg" alt="Picture of the quote to share">
+    <div class="grow"><button class="danger" id="shareGo" type="button">Save picture</button><button class="ghost" id="shareClose" type="button">Close</button></div>
+    <p class="msg" id="shareMsg" role="status"></p></div>
+</div>
+
+<!-- Report a problem modal -->
+<div class="gate" id="reportDlg" hidden role="dialog" aria-modal="true" aria-labelledby="reportTitle">
+  <div class="gbox">
+    <h2 id="reportTitle">Report a problem</h2>
+    <p>Something broken, inappropriate, or missing? Tell us — it goes straight to the book’s owner.</p>
+    <form id="reportForm" novalidate>
+      <label for="rMsg">What happened? <span class="req">*</span></label>
+      <textarea id="rMsg" maxlength="1200" required rows="4" style="min-height:110px"></textarea>
+      <label for="rName">Your name (optional)</label>
+      <input id="rName" maxlength="80" autocomplete="name">
+      <div class="grow">
+        <button class="gold" id="rSend" type="submit">Send report</button>
+        <button class="outl" id="rCancel" type="button">Cancel</button>
+      </div>
+      <p class="msg" id="rMsgStatus" role="status"></p>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden><span id="toastMsg"></span><button id="undoBtn" type="button">Undo</button></div>
+
+<script src="app.js"></script>
+</body>
+</html>
