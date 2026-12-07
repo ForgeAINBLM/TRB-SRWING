@@ -90,7 +90,6 @@ const BAD_WORDS=new Set(['ass','arse','asshole','bastard','dick','dicks','piss',
 const BAD_ROOTS=['fuck','shit','bitch','cunt','motherf','madarchod','maderchod','madharchod','behenchod','bhenchod','benchod','bahenchod','bhosd','bhosad','chutiy','chutia','chutya','gaandu','gandu','lavda','lawda','lauda','laude','lodu','chodu','chod','चूत','चोद','भोसड','गांड','रंडी','लौड','लवड','हरामी','कुत्ती'];
 const LEET={'0':'o','1':'i','3':'e','4':'a','5':'s','7':'t','@':'a','$':'s','!':'i'};
 function badWord(...texts){
-<|tool_call_begin|>
   for(const t of texts){
     for(const raw of String(t||'').toLowerCase().split(/\s+/)){
       const w=raw.replace(/[013457@$!]/g,c=>LEET[c]).replace(/[^a-zऀ-ॿ]/g,'');
@@ -101,6 +100,10 @@ function badWord(...texts){
   return false;
 }
 const BAD_MSG = "Please keep it clean — that contains a word that isn’t allowed in the book.";
+
+// Names whose lines don't need approval (compared ignoring capitals and extra spaces).
+const TRUSTED_NAMES = new Set(["vyom gujarwasia", "daiwik pandya"]);
+const trustedName = (s) => TRUSTED_NAMES.has(clean(s).toLowerCase());
 
 const tkey = (s) => clean(s).toLowerCase().replace(/\./g, "");
 const row = (r, admin) => {
@@ -217,11 +220,12 @@ async function api(request, env, url) {
     const v = validate(body);
     if (v.error) return json({ error: v.error }, 400);
     if (badWord(by, v.t, v.q)) return json({ error: BAD_MSG }, 400);
-    // A teacher who already has a box: new lines wait for an admin (lines added by an admin go straight in).
+    // Only lines entered as Vyom Gujarwasia or Daiwik Pandya (or by a signed-in admin) go straight in;
+    // every other new line waits for an admin's approval.
     const admin = await isAdmin(request, env);
     const { results: okNames } = await env.DB.prepare("SELECT DISTINCT teacher FROM entries WHERE status = 'ok'").all();
     const match = okNames.find((r) => tkey(r.teacher) === tkey(v.t));
-    const pending = !!match && !admin;
+    const pending = !admin && !trustedName(by);
     const now = Date.now();
     const e = { id: crypto.randomUUID(), t: v.t, q: v.q, at: now, ed: null, mine: true };
     if (pending) e.st = "p"; else e.ok = now;

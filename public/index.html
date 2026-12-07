@@ -44,6 +44,7 @@ input,textarea,select{width:100%;font:16px/1.4 Literata,Georgia,serif;color:var(
 textarea{resize:vertical;min-height:96px}
 input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid #ff8a99;outline-offset:2px}
 .req{color:var(--red)}
+.gbox .req{color:#fff}
 .fhint{font-size:13px;color:var(--mute);margin:4px 0 0}
 input.bad{border-color:var(--red);background:#fff5f6}
 .count{font-size:13px;color:var(--mute);text-align:right;margin-top:4px}
@@ -63,7 +64,7 @@ button{font:600 15px/1 Literata,Georgia,serif;min-height:44px;padding:0 18px;bor
 .chip[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
 .chip span{opacity:.7;margin-left:4px}
 .list{display:grid;gap:14px}
-.entry{position:relative;background:var(--page);border:1px solid var(--line);border-left:5px solid var(--red); entourage: 8px;padding:18px 20px 16px 22px}
+.entry{position:relative;background:var(--page);border:1px solid var(--line);border-left:5px solid var(--red);border-radius:8px;padding:18px 20px 16px 22px}
 .entry::before{display:none;content:"\201C";position:absolute;left:14px;top:4px;font:400 60px/1 "DM Serif Display",Georgia,serif;color:var(--red);opacity:.35}
 .ln{padding:2px 0 14px;margin-bottom:14px;border-bottom:1px dashed var(--line)}
 .ln .q::before{content:"\201C";color:var(--red);font:400 30px/0 "DM Serif Display",Georgia,serif;margin-right:4px;vertical-align:-9px;font-style:normal}
