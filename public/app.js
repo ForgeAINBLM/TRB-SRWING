@@ -105,17 +105,68 @@ function boxHtml(b){
     ${b.pend.length?`<div class="pq"><h4>${S.admin?`Waiting for approval (${b.pend.length})`:'Waiting for an admin’s approval'}</h4>${b.pend.map(lineHtml).join('')}</div>`:''}
   </article>`;
 }
-function todayStr(){const d=new Date();return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`}
-function drawQotd(okLines,boxes){
-  const el=$('qotd');
-  if(!okLines.length||S.banned){el.hidden=true;S.qotd=null;return}
-  let h=0;for(const c of todayStr())h=(h*31+c.charCodeAt(0))>>>0;
-  const pool=[...okLines].sort((a,b)=>String(a.rid).localeCompare(String(b.rid)));
-  const it=pool[h%pool.length];const name=boxes.find(b=>b.k===key(it.t))?.name||norm(it.t);
-  S.qotd={q:it.q,t:name};
-  el.hidden=false;
-  el.innerHTML=`<p class="ql">Quote of the day</p><blockquote>${esc(it.q)}</blockquote><p class="qw">— ${esc(name)}</p><button type="button" data-x="shareq">Share</button>`;
+/* Quote of the day: famous quotes (not from the book), same for everyone, changes at midnight IST */
+const DAY_QUOTES=[
+['The roots of education are bitter, but the fruit is sweet.','Aristotle'],
+['Learning without thought is labour lost; thought without learning is perilous.','Confucius'],
+['Real knowledge is to know the extent of one’s ignorance.','Confucius'],
+['While we teach, we learn.','Seneca'],
+['Arise, awake, and stop not till the goal is reached.','Swami Vivekananda'],
+['Education is the manifestation of the perfection already in man.','Swami Vivekananda'],
+['The highest education is that which does not merely give us information but makes our life in harmony with all existence.','Rabindranath Tagore'],
+['The mind does not require filling like a bottle, but rather, like wood, it only requires kindling.','Plutarch'],
+['Knowledge is power.','Francis Bacon'],
+['Genius is one per cent inspiration, ninety-nine per cent perspiration.','Thomas Edison'],
+['Well begun is half done.','Aristotle'],
+['Imagination is more important than knowledge.','Albert Einstein'],
+['A journey of a thousand miles begins with a single step.','Laozi'],
+['The best way out is always through.','Robert Frost'],
+['Lost time is never found again.','Benjamin Franklin'],
+['Well done is better than well said.','Benjamin Franklin'],
+['Early to bed and early to rise, makes a man healthy, wealthy, and wise.','Benjamin Franklin'],
+['Dream, dream, dream. Dreams transform into thoughts and thoughts result in action.','A. P. J. Abdul Kalam'],
+['Excellence is a continuous process and not an accident.','A. P. J. Abdul Kalam'],
+['The unexamined life is not worth living.','Socrates'],
+['No man ever steps in the same river twice.','Heraclitus'],
+['Practice is the best of all instructors.','Publilius Syrus'],
+['Fortune favours the brave.','Terence'],
+['Knowing is not enough; we must apply. Willing is not enough; we must do.','Johann Wolfgang von Goethe'],
+['Truth alone triumphs.','Mundaka Upanishad'],
+['To teach is to learn twice.','Joseph Joubert'],
+['One child, one teacher, one book, one pen can change the world.','Malala Yousafzai'],
+['Perseverance, secret of all triumphs.','Victor Hugo'],
+['The pen is mightier than the sword.','Edward Bulwer-Lytton'],
+['What we learn with pleasure we never forget.','Alfred Mercier'],
+['Wonder is the beginning of wisdom.','Socrates'],
+['Strength is life, weakness is death.','Swami Vivekananda'],
+['It is the mark of an educated mind to be able to entertain a thought without accepting it.','Aristotle'],
+['The beginning is the most important part of the work.','Plato'],
+['He who would learn to fly one day must first learn to stand and walk and run and climb and dance.','Friedrich Nietzsche'],
+['Where the mind is without fear and the head is held high, where knowledge is free.','Rabindranath Tagore'],
+['An ounce of practice is worth more than tons of preaching.','Mahatma Gandhi'],
+['Our greatest glory is not in never falling, but in rising every time we fall.','Oliver Goldsmith'],
+['Do not wait to strike till the iron is hot; but make it hot by striking.','W. B. Yeats'],
+['Little strokes fell great oaks.','Benjamin Franklin']
+];
+function istDay(){const d=new Date(Date.now()+5.5*3600000);return {y:d.getUTCFullYear(),m:d.getUTCMonth(),d:d.getUTCDate()}}
+function todayStr(){const t=istDay();return `${t.y}-${t.m+1}-${t.d}`}
+function dayQuote(){
+  const t=istDay(),dayNo=Math.floor(Date.UTC(t.y,t.m,t.d)/86400000);
+  // walk the list in a shuffled order so consecutive days don't repeat until every quote has been used
+  const n=DAY_QUOTES.length,cycle=Math.floor(dayNo/n),pos=dayNo%n;
+  const order=[...Array(n).keys()];let seed=(cycle*2654435761)>>>0;
+  for(let i=n-1;i>0;i--){seed=(seed*1103515245+12345)>>>0;const j=seed%(i+1);[order[i],order[j]]=[order[j],order[i]]}
+  const [q,a]=DAY_QUOTES[order[pos]];return {q,t:a};
 }
+let qotdDay='';
+function drawQotd(){
+  const el=$('qotd');
+  if(S.banned){el.hidden=true;S.qotd=null;return}
+  const day=todayStr();if(qotdDay===day&&!el.hidden&&S.qotd)return;
+  qotdDay=day;S.qotd=dayQuote();el.hidden=false;
+  el.innerHTML=`<p class="ql">Quote of the day</p><blockquote>${esc(S.qotd.q)}</blockquote><p class="qw">— ${esc(S.qotd.t)}</p><button type="button" data-x="shareq">Share</button>`;
+}
+setInterval(()=>{if(todayStr()!==qotdDay)drawQotd()},60000);
 function drawAZ(named){
   const groups=new Map();
   for(const b of [...named].sort((a,c)=>a.name.localeCompare(c.name))){
@@ -151,7 +202,7 @@ function drawBook(lines){
   const wb=$('waitBadge');wb.hidden=!(S.admin&&pendN&&!S.banned);wb.textContent=`${pendN} waiting for approval`;
   if(!S.admin||!pendN)S.waitOnly=false;
   if(S.teacher&&!boxes.some(b=>b.k===S.teacher))S.teacher='';
-  drawQotd(okLines,boxes);
+  drawQotd();
   const L=$('list'),ready=S.loaded&&lines.length&&!S.banned;
   const v=ready?S.view:'boxes';
   for(const t of document.querySelectorAll('#tabs [data-v]'))t.setAttribute('aria-pressed',String(v===t.dataset.v));
