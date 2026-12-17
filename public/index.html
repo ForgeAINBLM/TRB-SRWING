@@ -36,7 +36,7 @@ color:#fff}
 main .wrap{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:32px;align-items:start}
 @media(max-width:900px){main .wrap{grid-template-columns:minmax(0,1fr)}}
 .card{background:var(--page);border:1px solid var(--line);border-radius:10px;padding:22px;box-shadow:0 1px 0 var(--line),0 12px 30px -22px rgba(80,10,10,.35)}
-@media(min-width:901px){aside{position:sticky;top:20px}}
+@media(min-width:901px){aside{position:sticky;top:20px;max-height:calc(100vh - 40px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}}
 h2{font:400 26px/1.1 "DM Serif Display",Georgia,serif;margin:0 0 6px;color:var(--red)}
 .hint{color:var(--mute);font-size:14px;margin:0 0 16px}
 label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}
