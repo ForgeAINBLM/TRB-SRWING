@@ -96,7 +96,7 @@ function groupBoxes(lines){
   return [...g.values()];
 }
 function boxHtml(b){
-  const merge=S.admin&&b.ok.length?(S.merging===b.k?`<div class="confirm mform"><label for="mTo">Rename this teacher, or pick another teacher to merge both boxes</label><input id="mTo" list="teacherList" maxlength="80" value="${esc(b.name)}"><div class="acts"><button class="danger" data-x="mgo">Save</button><button class="ghost" data-x="mcancel">Cancel</button></div><p class="msg err" id="mMsg"></p></div>`:'<div class="bxa"><button class="ghost" data-x="mopen">Rename / merge</button></div>'):'';
+  const merge=S.admin&&b.ok.length?(S.merging===b.k?`<div class="confirm mform"><label for="mTo">Rename this teacher, or pick another teacher to merge both boxes</label><div class="mrow"><input id="mTo" list="teacherList" maxlength="80" autocomplete="off" value="${esc(b.name)}"><button class="danger" data-x="mgo">Save</button><button class="ghost" data-x="mcancel">Cancel</button></div><p class="msg err" id="mMsg"></p></div>`:'<div class="bxa"><button class="ghost" data-x="mopen">Rename / merge</button></div>'):'';
   return `<article class="entry" data-bk="${esc(b.k)}">
     ${b.ok.map(lineHtml).join('')}
     <p class="who">— ${esc(b.name)}</p>
@@ -268,6 +268,8 @@ $('shareGo').addEventListener('click',async()=>{
   $('shareMsg').textContent='';
   try{const m=await HOOKS.saveImage(shareBlob,'red-book-quote.png');$('shareMsg').textContent=m||''}catch{$('shareMsg').textContent='Press and hold the picture (or right-click it) to save it.'}
 });
+/* a tap on any button first lets go of an edit/rename box, so the list can redraw (Safari doesn't move focus to buttons) */
+document.addEventListener('click',e=>{if(!e.target.closest('button'))return;const a=document.activeElement;if(a&&['eT','eQ','mTo'].includes(a.id))a.blur()},true);
 /* shared clicks: views, reactions, share, merge, filters, book */
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;S.view=b.dataset.v;render();if(S.view==='book')$('bkPages').focus({preventScroll:true})});
 $('az').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;S.teacher=b.dataset.t;S.view='boxes';S.waitOnly=false;render();$('list').scrollIntoView({block:'start'})});
@@ -287,7 +289,7 @@ $('list').addEventListener('click',async e=>{
   }
   if(!S.admin)return;
   const bk=b.closest('[data-bk]')?.dataset.bk;
-  if(x==='mopen'){S.merging=bk;S.editing=S.confirming=S.banning=null;render();const i=$('mTo');if(i){i.focus();i.select()}return}
+  if(x==='mopen'){S.merging=bk;S.editing=S.confirming=S.banning=null;render();const i=$('mTo');if(i){i.focus();const n=i.value.length;try{i.setSelectionRange(n,n)}catch{}}return}
   if(x==='mcancel'){S.merging=null;render();return}
   if(x==='mgo'){
     const to=norm($('mTo').value);const box=groupBoxes(S.lastLines).find(g=>g.k===bk);
@@ -324,7 +326,8 @@ try{const f=new File([new Blob(['x'])],'t.png',{type:'image/png'});if(navigator.
 
 function render() {
   renderBans();
-  if (S.editing && document.activeElement?.closest?.('.ln')) return; // don't wipe an edit in progress
+  // Don't redraw the list under someone who is typing in an edit or rename box (background refreshes only).
+  if ((S.editing || S.merging) && ['eT', 'eQ', 'mTo'].includes(document.activeElement?.id)) return;
   if (S.failed && !S.items.length) { $('tally').textContent = 'Can’t reach the book right now'; $('list').innerHTML = '<div class="empty"><strong>Still connecting…</strong>The entries can’t be reached yet. They’ll appear as soon as the connection returns.</div>'; return; }
   const lines = S.banned ? [] : S.items.map(it => ({...it, rid: it.id, canBan: !!it.traceable && !it.mine}));
   drawBook(lines);
@@ -410,11 +413,11 @@ $('list').addEventListener('click', async e => {
     } catch (err) { b.disabled = false; showToast(err.error, false); }
     return;
   }
-  if (a === 'reject') { S.confirming = id; S.banning = null; render(); return; }
-  if (a === 'edit') { S.editing = id; S.confirming = null; render(); return; }
+  if (a === 'reject') { S.confirming = id; S.banning = S.editing = S.merging = null; render(); return; }
+  if (a === 'edit') { S.editing = id; S.confirming = S.banning = S.merging = null; render(); return; }
   if (a === 'cancel') { S.editing = null; $('list').innerHTML = ''; render(); return; }
-  if (a === 'del') { S.confirming = id; S.banning = null; render(); return; }
-  if (a === 'ban') { S.banning = id; S.confirming = null; render(); return; }
+  if (a === 'del') { S.confirming = id; S.banning = S.editing = S.merging = null; render(); return; }
+  if (a === 'ban') { S.banning = id; S.confirming = S.editing = S.merging = null; render(); return; }
   if (a === 'no') { S.confirming = S.banning = null; render(); return; }
   if (a === 'banall' || a === 'banonly') {
     b.disabled = true;
